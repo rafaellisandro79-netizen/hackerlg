@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacker Life: Rise to Legend</title>
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #39ff14;
+            --bg-dark: #0a0a0b;
+            --card-bg: rgba(20, 20, 25, 0.9);
+            --terminal-green: #15ff00;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 2px 2px, rgba(0, 242, 255, 0.05) 1px, transparent 0);
+            background-size: 40px 40px;
+            color: white;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* --- Header & Stats --- */
+        header {
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 2px solid var(--neon-blue);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .logo {
+            font-weight: bold;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        /* --- Layout --- */
+        .game-container {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+            flex: 1;
+        }
+
+        @media (max-width: 1000px) {
+            .game-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar, .log-container { display: none; }
+        }
+
+        /* --- Sidebar Navigation --- */
+        .sidebar {
+            background: var(--card-bg);
+            border: 1px solid var(--neon-blue);
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .nav-btn {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        /* --- Main Content Areas --- */
+        .main-content {
+            background: var(--card-bg);
+            border: 1px solid var(--neon-pink);
+            border-radius: 5px;
+            padding: 20px;
+            position: relative;
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* --- Cards & UI Elements --- */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--neon-green);
+        }
+
+        button.action-btn {
+            background: var(--neon-pink);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button.action-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        button.action-btn:hover:not(:disabled) {
+            filter: brightness(1.2);
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        /* --- Progress Bars --- */
+        .progress-container {
+            width: 100%;
+            background: #222;
+            height: 10px;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--neon-blue);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* --- Terminal Log --- */
+        .log-container {
+            background: #000;
+            border: 1px solid var(--neon-green);
+            padding: 10px;
+            font-size: 0.8rem;
+            color: var(--terminal-green);
+            overflow-y: auto;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-entry { margin-bottom: 5px; border-left: 2px solid var(--neon-green); padding-left: 5px; }
+
+        /* --- Mini-game Modal --- */
+        #hacker-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--bg-dark);
+            border: 2px solid var(--neon-green);
+            padding: 30px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .puzzle-node {
+            aspect-ratio: 1;
+            background: #222;
+            border: 1px solid var(--neon-blue);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .puzzle-node.active { background: var(--neon-blue); color: black; }
+
+        /* --- Tooltip & Animations --- */
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+        .cursor { display: inline-block; width: 8px; height: 15px; background: var(--neon-green); animation: blink 1s infinite; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">HACKER LIFE <span style="font-size: 0.6rem; vertical-align: middle;">v1.0</span></div>
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span>BANK</span>
+                <span id="stat-money" class="stat-value">$0</span>
+            </div>
+            <div class="stat-item">
+                <span>ENERGY</span>
+                <span id="stat-energy" class="stat-value">100/100</span>
+            </div>
+            <div class="stat-item">
+                <span>LVL</span>
+                <span id="stat-level" class="stat-value">1</span>
+            </div>
+            <div class="stat-item" title="XP to next level">
+                <span>EXP</span>
+                <div class="progress-container" style="width: 80px;"><div id="xp-fill" class="progress-fill"></div></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="game-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <button class="nav-btn active" onclick="showView('dashboard')">Terminal</button>
+            <button class="nav-btn" onclick="showView('missions')">Missions</button>
+            <button class="nav-btn" onclick="showView('shop')">Black Market</button>
+            <button class="nav-btn" onclick="showView('skills')">Skill Tree</button>
+            <button class="nav-btn" onclick="showView('ranking')">Leaderboard</button>
+            <hr style="border: 0.5px solid #333;">
+            <button class="nav-btn" style="border-color: #ff4444; color: #ff4444;" onclick="resetGame()">Reset Game</button>
+        </aside>
+
+        <!-- Main View -->
+        <main class="main-content">
+            <!-- Dashboard -->
+            <div id="dashboard" class="view active">
+                <h2 style="color: var(--neon-blue);">System Status</h2>
+                <div class="card">
+                    <p>> User: <span id="dash-name" style="color: var(--neon-pink);">Anonymous</span></p>
+                    <p>> Rank: <span id="dash-rank">Script Kiddie</span></p>
+                    <p>> Hardware: <span id="dash-hardware">Potato Laptop</span></p>
+                    <p>> Location: <span id="dash-location">Mom's Basement</span></p>
+                </div>
+                <h3>Recent Achievements</h3>
+                <div id="achievement-list" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <!-- Achievements go here -->
+                </div>
+            </div>
+
+            <!-- Missions -->
+            <div id="missions" class="view">
+                <h2 style="color: var(--neon-blue);">Available Jobs</h2>
+                <div id="mission-list">
+                    <!-- Missions dynamically loaded -->
+                </div>
+            </div>
+
+            <!-- Shop -->
+            <div id="shop" class="view">
+                <h2 style="color: var(--neon-blue);">Black Market</h2>
+                <div id="shop-list">
+                    <!-- Shop items -->
+                </div>
+            </div>
+
+            <!-- Skills -->
+            <div id="skills" class="view">
+                <h2 style="color: var(--neon-blue);">Skill Tree</h2>
+                <div id="skill-list">
+                    <!-- Skills -->
+                </div>
+            </div>
+
+            <!-- Leaderboard -->
+            <div id="ranking" class="view">
+                <h2 style="color: var(--neon-blue);">Global Ranking</h2>
+                <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--neon-blue);">
+                            <th style="padding: 10px;">#Rank</th>
+                            <th>Alias</th>
+                            <th>Level</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body"></tbody>
+                </table>
+            </div>
+        </main>
+
+        <!-- Log Area -->
+        <aside class="log-container" id="terminal-log">
+            <div class="log-entry">Initializing system... [OK]</div>
+            <div class="log-entry">Connecting to secure node... [OK]</div>
+            <div class="log-entry">Welcome back, Agent. <span class="cursor"></span></div>
+        </aside>
+    </div>
+
+    <!-- Mini Game Modal -->
+    <div id="hacker-modal">
+        <div class="modal-content">
+            <h2 id="puzzle-title" style="color: var(--neon-green);">INFILTRATING...</h2>
+            <p>Click the numbers in order: <span id="puzzle-sequence" style="color: var(--neon-pink); letter-spacing: 5px; font-weight: bold;"></span></p>
+            <div class="puzzle-grid" id="puzzle-grid"></div>
+            <button class="action-btn" style="background: #444;" onclick="closePuzzle()">Abort</button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME DATA & STATE ---
+        let state = {
+            money: 0,
+            energy: 100,
+            maxEnergy: 100,
+            xp: 0,
+            level: 1,
+            name: "L33t_Gh0st",
+            hardware: "Potato Laptop",
+            location: "Mom's Basement",
+            rank: "Script Kiddie",
+            inventory: [],
+            skills: {
+                programming: 0,
+                networking: 0,
+                cryptography: 0,
+                social: 0
+            },
+            achievements: [],
+            lastSaved: Date.now()
+        };
+
+        const MISSION_DATA = [
+            { id: 1, title: "Hack Local WiFi", reward: 50, xp: 20, energy: 10, difficulty: 1, minLevel: 1 },
+            { id: 2, title: "Database Leak", reward: 200, xp: 50, energy: 25, difficulty: 2, minLevel: 2 },
+            { id: 3, title: "Decrypt Crypto Wallet", reward: 500, xp: 120, energy: 40, difficulty: 3, minLevel: 4 },
+            { id: 4, title: "Corporate Espionage", reward: 1500, xp: 300, energy: 60, difficulty: 4, minLevel: 7 },
+            { id: 5, title: "Infiltrate Mainframe", reward: 5000, xp: 1000, energy: 80, difficulty: 5, minLevel: 10 }
+        ];
+
+        const SHOP_DATA = [
+            { id: 'h1', type: 'hardware', name: 'Gaming Laptop', price: 500, boost: 1.2, desc: "Faster hacking speed." },
+            { id: 'h2', type: 'hardware', name: 'Server Rack', price: 2500, boost: 2.0, desc: "Serious computing power." },
+            { id: 'h3', type: 'hardware', name: 'Quantum Core', price: 10000, boost: 5.0, desc: "God-like speed." },
+            { id: 's1', type: 'software', name: 'Proxy Tunnel', price: 200, boost: 0.8, desc: "Reduces energy cost." }
+        ];
+
+        const SKILL_DATA = [
+            { id: 'programming', name: 'Programming', desc: 'Increases money rewards' },
+            { id: 'networking', name: 'Networking', desc: 'Decreases energy costs' },
+            { id: 'cryptography', name: 'Cryptography', desc: 'Faster XP gain' }
+        ];
+
+        // --- CORE FUNCTIONS ---
+
+        function init() {
+            loadGame();
+            updateUI();
+            renderMissions();
+            renderShop();
+            renderSkills();
+            renderLeaderboard();
+            
+            // Energy Recovery Loop
+            setInterval(() => {
+                if (state.energy < state.maxEnergy) {
+                    state.energy = Math.min(state.maxEnergy, state.energy + 1);
+                    updateUI();
+                }
+            }, 5000);
+
+            // Random Event Loop
+            setInterval(triggerRandomEvent, 60000);
+
+            logTerminal("System Ready. Waiting for input.");
+        }
+
+        function saveGame() {
+            localStorage.setItem('hackerLifeSave', JSON.stringify(state));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem('hackerLifeSave');
+            if (saved) {
+                state = { ...state, ...JSON.parse(saved) };
+            }
+        }
+
+        function resetGame() {
+            if(confirm("Are you sure? All progress will be lost!")) {
+                localStorage.removeItem('hackerLifeSave');
+                location.reload();
+            }
+        }
+
+        // --- UI UPDATES ---
+
+        function updateUI() {
+            document.getElementById('stat-money').innerText = $${state.money.toLocaleString()};
+            document.getElementById('stat-energy').innerText = ${state.energy}/${state.maxEnergy};
+            document.getElementById('stat-level').innerText = state.level;
+            
+            const xpToNext = state.level * 150;
+            const xpPercent = (state.xp / xpToNext) * 100;
+            document.getElementById('xp-fill').style.width = ${xpPercent}%;
+
+            document.getElementById('dash-name').innerText = state.name;
+            document.getElementById('dash-hardware').innerText = state.hardware;
+            document.getElementById('dash-rank').innerText = getRankTitle(state.level);
+            
+            saveGame();
+        }
+
+        function getRankTitle(level) {
+            if (level < 3) return "Script Kiddie";
+            if (level < 7) return "Code Runner";
+            if (level < 12) return "Cyber Phantom";
+            if (level < 20) return "Mainframe Ghost";
+            return "Legendary Hacker";
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if(viewId === 'ranking') renderLeaderboard();
+        }
+
+        function logTerminal(msg) {
+            const log = document.getElementById('terminal-log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = > ${new Date().toLocaleTimeString()}: ${msg};
+            log.prepend(entry);
+            
+            if(log.childNodes.length > 20) log.lastChild.remove();
+        }
+
+        // --- MISSIONS & MINI-GAME ---
+
+        function renderMissions() {
+            const container = document.getElementById('mission-list');
+            container.innerHTML = '';
+            
+            MISSION_DATA.forEach(m => {
+                if (state.level >= m.minLevel) {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h4 style="margin:0; color:var(--neon-blue)">${m.title}</h4>
+                                <small>Req Energy: ${m.energy} | Reward: $${m.reward} | XP: ${m.xp}</small>
+                            </div>
+                            <button class="action-btn" onclick="startMission(${m.id})" ${state.energy < m.energy ? 'disabled' : ''}>EXECUTE</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        let currentMission = null;
+        let puzzleSequence = [];
+        let playerSequence = [];
+
+        function startMission(id) {
+            const mission = MISSION_DATA.find(m => m.id === id);
+            if (state.energy < mission.energy) return;
+
+            currentMission = mission;
+            state.energy -= mission.energy;
+            updateUI();
+            
+            openPuzzle(mission.difficulty);
+        }
+
+        function openPuzzle(difficulty) {
+            const modal = document.getElementById('hacker-modal');
+            const grid = document.getElementById('puzzle-grid');
+            const seqDisp = document.getElementById('puzzle-sequence');
+            
+            modal.style.display = 'flex';
+            grid.innerHTML = '';
+            
+            // Create Sequence
+            puzzleSequence = [];
+            playerSequence = [];
+            const nums = Array.from({length: 16}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+            const targetLen = 3 + difficulty;
+            
+            puzzleSequence = [...nums].slice(0, targetLen);
+            seqDisp.innerText = puzzleSequence.join(" - ");
+
+            nums.forEach(n => {
+                const node = document.createElement('div');
+                node.className = 'puzzle-node';
+                node.innerText = n;
+                node.onclick = () => handlePuzzleClick(n, node);
+                grid.appendChild(node);
+            });
+        }
+
+        function handlePuzzleClick(num, element) {
+            if (element.classList.contains('active')) return;
+            
+            const expected = puzzleSequence[playerSequence.length];
+            
+            if (num === expected) {
+                element.classList.add('active');
+                playerSequence.push(num);
+                beep(400 + (playerSequence.length * 100), 0.1);
+
+                if (playerSequence.length === puzzleSequence.length) {
+                    completeMission(true);
+                }
+            } else {
+                beep(100, 0
